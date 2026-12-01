@@ -62,6 +62,14 @@ function appendUndefined(type: string): string {
 }
 
 /**
+ * Escapes `*\/` sequences so descriptions (e.g. globs like `src/**\/*.svg`)
+ * cannot terminate the surrounding JSDoc block comment early.
+ */
+function escapeJsDoc(text: string): string {
+  return text.replace(/\*\//g, "*\\/");
+}
+
+/**
  * Applies {@link appendUndefined} to every optional property declaration
  * (`name?: Type;`) in a static template string such as `GLOBAL_PROPS`.
  *
@@ -432,7 +440,9 @@ ${(() => {
   }
 
   return cachedProps.reduce((acc, prop) => {
-    const description = getMemberDescription(prop.description, prop.deprecated);
+    const description = escapeJsDoc(
+      getMemberDescription(prop.description, prop.deprecated),
+    );
     const typeInfo = getResolvedPropType(prop, options);
     const type = getPropType(componentName, prop, typeInfo, options, cssOnly);
     const undefinedType = appendUndefined(type);
@@ -480,14 +490,12 @@ ${
         options.stronglyTypedEvents,
       )}) => void`;
       const undefinedHandlerType = appendUndefined(eventHandlerType);
-      solidTypes += `  /** ${getMemberDescription(
-        event.description,
-        event.deprecated,
+      solidTypes += `  /** ${escapeJsDoc(
+        getMemberDescription(event.description, event.deprecated),
       )} */
   "on:${event.name}"?: ${undefinedHandlerType};\n`;
-      return `  /** ${getMemberDescription(
-        event.description,
-        event.deprecated,
+      return `  /** ${escapeJsDoc(
+        getMemberDescription(event.description, event.deprecated),
       )} */
   "on${event.name}"?: ${undefinedHandlerType};\n`;
     })
@@ -524,7 +532,7 @@ ${components
     return `
 
   /**
-    ${getComponentDetailsTemplate(component, options.componentDescriptionOptions, true)}
+    ${escapeJsDoc(getComponentDetailsTemplate(component, options.componentDescriptionOptions, true))}
   */
     "${tagName}": Partial<${
       componentName
@@ -552,7 +560,7 @@ ${components
     return `
 
   /**
-    ${getComponentDetailsTemplate(component, options.componentDescriptionOptions, true)}
+    ${escapeJsDoc(getComponentDetailsTemplate(component, options.componentDescriptionOptions, true))}
   */
     "${tagName}": Partial<${componentName}Props & ${
       componentName
@@ -571,7 +579,7 @@ ${(() => {
       if (!uniqueCssProperties.has(property.name)) {
         uniqueCssProperties.add(property.name);
         cssPropertiesArray.push(
-          `  /** ${getMemberDescription(property.description, property.deprecated)} */
+          `  /** ${escapeJsDoc(getMemberDescription(property.description, property.deprecated))} */
   "${property.name}"?: ${appendUndefined("string")};`,
         );
       }

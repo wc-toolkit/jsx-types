@@ -271,6 +271,18 @@ describe("generateJsxTypes", () => {
     expect(second).toBe(first);
   });
 
+  it("escapes */ in member descriptions so the generated output still parses", () => {
+    const input = structuredClone(jsDocManifest) as ExtendedPackage;
+    const button = input.modules[0].declarations?.[0] as ExtendedCustomElement;
+    const attribute = button.attributes?.find((attr) => attr.name === "text");
+    attribute!.description = "Glob pattern, e.g. src/**/*.svg";
+
+    const template = generateJsxTypes(input, { fileName: undefined });
+
+    expect(template).toContain("/** Glob pattern, e.g. src/**\\/*.svg */");
+    expect(template).not.toContain("src/**/*.svg");
+  });
+
   it("includes the global role attribute in BaseProps", () => {
     const template = generateJsxTypes(manifest as cem.Package, {
       fileName: undefined,
