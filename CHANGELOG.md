@@ -1,5 +1,11 @@
 # @wc-toolkit/jsx-types
 
+## 1.8.5
+
+### Patch Changes
+
+- 75ada50: Fix `generateJsxTypes` crashing when a description contains `*/` (for example a glob like `src/**/*.svg`). The sequence is now escaped inside generated JSDoc comments.
+
 ## 1.8.4
 
 ### Patch Changes
