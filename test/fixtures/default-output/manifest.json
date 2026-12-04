@@ -1,0 +1,80 @@
+{
+  "schemaVersion": "1.0.0",
+  "readme": "",
+  "modules": [
+    {
+      "kind": "javascript-module",
+      "path": "src/x-card.js",
+      "declarations": [
+        {
+          "kind": "class",
+          "name": "XCard",
+          "tagName": "x-card",
+          "customElement": true,
+          "description": "A card, with a title and a body.",
+          "attributes": [
+            {
+              "name": "heading",
+              "fieldName": "heading",
+              "description": "The card's heading.",
+              "type": { "text": "string" }
+            },
+            {
+              "name": "variant",
+              "fieldName": "variant",
+              "description": "The card's variant.",
+              "type": { "text": "\"flat\" | \"raised\"" },
+              "default": "\"flat\""
+            }
+          ],
+          "members": [
+            {
+              "kind": "field",
+              "name": "heading",
+              "description": "The card's heading.",
+              "type": { "text": "string" }
+            },
+            {
+              "kind": "field",
+              "name": "variant",
+              "description": "The card's variant.",
+              "type": { "text": "\"flat\" | \"raised\"" }
+            },
+            {
+              "kind": "field",
+              "name": "open",
+              "description": "Whether the card is open, with a glob like src/**/*.svg.",
+              "type": { "text": "boolean" }
+            }
+          ],
+          "events": [
+            {
+              "name": "x-toggle",
+              "description": "Fires when the card is toggled.",
+              "type": { "text": "CustomEvent<{ open: boolean }>" }
+            }
+          ],
+          "slots": [
+            { "name": "", "description": "The card's body." },
+            { "name": "footer", "description": "The card's footer." }
+          ],
+          "cssProperties": [
+            {
+              "name": "--x-card-padding",
+              "description": "The card's padding."
+            },
+            { "name": "--x-card-radius", "description": "The card's radius." }
+          ],
+          "cssParts": [{ "name": "base", "description": "The card's wrapper." }]
+        }
+      ],
+      "exports": [
+        {
+          "kind": "custom-element-definition",
+          "name": "x-card",
+          "declaration": { "name": "XCard", "module": "src/x-card.js" }
+        }
+      ]
+    }
+  ]
+}

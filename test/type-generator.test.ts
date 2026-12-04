@@ -1,8 +1,9 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import type * as cem from "custom-elements-manifest";
 import ts from "typescript";
 import manifest from "../demo/basic/custom-elements.json";
 import { generateJsxTypes } from "../src/type-generator";
+import type { JsxFramework } from "../src/types";
 
 type ExtendedClassField = cem.ClassField & {
   parsedType?: cem.Type;
@@ -851,10 +852,15 @@ describe("generateJsxTypes", () => {
     );
   });
 
+  const declaredModules = (template: string | undefined) =>
+    [...(template ?? "").matchAll(/^declare module ['"]([^'"]+)['"]/gm)].map(
+      ([, module]) => module,
+    );
+
   it("augments every framework's JSX by default", () => {
     const template = generateJsxTypes(jsDocManifest, { fileName: undefined });
 
-    for (const module of [
+    expect(declaredModules(template)).toEqual([
       "react",
       "react/jsx-runtime",
       "react/jsx-dev-runtime",
@@ -864,9 +870,8 @@ describe("generateJsxTypes", () => {
       "hono/jsx",
       "react-native",
       "solid-js",
-    ]) {
-      expect(template).toMatch(new RegExp(`declare module ['"]${module}['"]`));
-    }
+    ]);
+    expect(template).toContain("declare global {");
   });
 
   it("augments only the JSX of the frameworks given", () => {
@@ -874,16 +879,58 @@ describe("generateJsxTypes", () => {
       fileName: undefined,
       frameworks: ["react", "solid"],
     });
-    const modules = [
-      ...template.matchAll(/^declare module ['"]([^'"]+)['"]/gm),
-    ].map(([, module]) => module);
 
-    expect(modules).toEqual([
+    expect(declaredModules(template)).toEqual([
       "react",
       "react/jsx-runtime",
       "react/jsx-dev-runtime",
       "solid-js",
     ]);
     expect(template).toContain("declare global {");
+  });
+
+  it("augments only the global JSX namespace for no frameworks", () => {
+    const template = generateJsxTypes(jsDocManifest, {
+      fileName: undefined,
+      frameworks: [],
+    });
+
+    expect(declaredModules(template)).toEqual([]);
+    expect(template).toContain("declare global {");
+    expect(template).toContain(
+      "interface IntrinsicElements extends CustomElements {}",
+    );
+  });
+
+  describe("with an unknown framework", () => {
+    afterEach(() => {
+      vi.restoreAllMocks();
+    });
+
+    it("warns of it, naming it and the known frameworks, and augments the rest", () => {
+      const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+      const template = generateJsxTypes(jsDocManifest, {
+        fileName: undefined,
+        frameworks: ["reakt", "preact"] as unknown as JsxFramework[],
+      });
+
+      expect(warn).toHaveBeenCalledTimes(1);
+      expect(warn).toHaveBeenCalledWith(
+        '[jsx-types] - Unknown framework "reakt" in "frameworks", ignored. Known frameworks: react, preact, qwik, stencil, hono, react-native, solid.',
+      );
+      expect(declaredModules(template)).toEqual(["preact"]);
+    });
+
+    it("does not warn of the known frameworks, nor by default", () => {
+      const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+
+      generateJsxTypes(jsDocManifest, { fileName: undefined });
+      generateJsxTypes(jsDocManifest, {
+        fileName: undefined,
+        frameworks: ["react", "solid"],
+      });
+
+      expect(warn).not.toHaveBeenCalled();
+    });
   });
 });

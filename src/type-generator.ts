@@ -161,6 +161,8 @@ export function generateJsxTypes(
     return;
   }
 
+  warnOfUnknownFrameworks(mergedOptions.frameworks);
+
   log.log("[jsx-types] - Generating types...");
 
   const template = getTypeTemplate(structuredClone(manifest), mergedOptions);
@@ -705,6 +707,26 @@ const FRAMEWORK_AUGMENTATIONS: [
 `,
   ],
 ];
+
+/** The names of the frameworks of {@link FRAMEWORK_AUGMENTATIONS}, each once. */
+const KNOWN_FRAMEWORKS = [
+  ...new Set(FRAMEWORK_AUGMENTATIONS.map(([framework]) => framework)),
+];
+
+/**
+ * Warns of each name of `frameworks` that is not a known framework, naming it and listing the
+ * known ones. It warns whether `debug` is set or not, since a typo of a name, of a JSON config or a
+ * JavaScript caller that no type checks, leaves that framework out without a trace otherwise.
+ */
+function warnOfUnknownFrameworks(frameworks: JsxFramework[] | undefined) {
+  for (const framework of frameworks ?? []) {
+    if (!KNOWN_FRAMEWORKS.includes(framework)) {
+      console.warn(
+        `[jsx-types] - Unknown framework "${framework}" in "frameworks", ignored. Known frameworks: ${KNOWN_FRAMEWORKS.join(", ")}.`,
+      );
+    }
+  }
+}
 
 function frameworkAugmentations(
   frameworks: JsxFramework[] | undefined,
