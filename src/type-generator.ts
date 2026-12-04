@@ -1,6 +1,6 @@
 import fs from "fs";
 import path from "path";
-import { JsxTypesOptions } from "./types";
+import { JsxFramework, JsxTypesOptions } from "./types";
 import {
   Component,
   getAllComponents,
@@ -160,6 +160,8 @@ export function generateJsxTypes(
     log.red("[jsx-types] - No output directory specified.");
     return;
   }
+
+  warnOfUnknownFrameworks(mergedOptions.frameworks);
 
   log.log("[jsx-types] - Generating types...");
 
@@ -591,76 +593,150 @@ ${(() => {
 }
 
 
-declare module 'react' {
-  namespace JSX {
-    interface IntrinsicElements extends CustomElements {}
-  }
-  ${cssPropertiesTemplate}
-}
-
-declare module 'react/jsx-runtime' {
-  namespace JSX {
-    interface IntrinsicElements extends CustomElements {}
-  }
-  ${cssPropertiesTemplate}
-}
-
-declare module 'react/jsx-dev-runtime' {
-  namespace JSX {
-    interface IntrinsicElements extends CustomElements {}
-  }
-  ${cssPropertiesTemplate}
-}
-
-declare module 'preact' {
-  namespace JSX {
-    interface IntrinsicElements extends CustomElements {}
-  }
-  ${cssPropertiesTemplate}
-}
-
-declare module '@builder.io/qwik' {
-  namespace JSX {
-    interface IntrinsicElements extends CustomElements {}
-  }
-  ${cssPropertiesTemplate}
-}
-
-declare module '@stencil/core' {
-  namespace JSX {
-    interface IntrinsicElements extends CustomElements {}
-  }
-  ${cssPropertiesTemplate}
-}
-
-declare module 'hono/jsx' {
-  namespace JSX {
-    interface IntrinsicElements extends CustomElements {}
-  }
-  ${cssPropertiesTemplate}
-}
-
-declare module 'react-native' {
-  namespace JSX {
-    interface IntrinsicElements extends CustomElements {}
-  }
-  ${cssPropertiesTemplate}
-}
-
-declare module "solid-js" {
-  namespace JSX {
-    interface IntrinsicElements extends CustomElementsSolidJs {}
-  }
-  ${cssPropertiesTemplate}
-}
-
-declare global {
+${frameworkAugmentations(options.frameworks, cssPropertiesTemplate)}declare global {
   namespace JSX {
     interface IntrinsicElements extends CustomElements {}
   }
   ${cssPropertiesTemplate}
 }
 `;
+}
+
+/** The augmentation of each framework's JSX, of {@link JsxTypesOptions.frameworks}: every one by default. */
+const FRAMEWORK_AUGMENTATIONS: [
+  JsxFramework,
+  (cssPropertiesTemplate: string) => string,
+][] = [
+  [
+    "react",
+    (cssPropertiesTemplate) => `declare module 'react' {
+  namespace JSX {
+    interface IntrinsicElements extends CustomElements {}
+  }
+  ${cssPropertiesTemplate}
+}
+
+`,
+  ],
+  [
+    "react",
+    (cssPropertiesTemplate) => `declare module 'react/jsx-runtime' {
+  namespace JSX {
+    interface IntrinsicElements extends CustomElements {}
+  }
+  ${cssPropertiesTemplate}
+}
+
+`,
+  ],
+  [
+    "react",
+    (cssPropertiesTemplate) => `declare module 'react/jsx-dev-runtime' {
+  namespace JSX {
+    interface IntrinsicElements extends CustomElements {}
+  }
+  ${cssPropertiesTemplate}
+}
+
+`,
+  ],
+  [
+    "preact",
+    (cssPropertiesTemplate) => `declare module 'preact' {
+  namespace JSX {
+    interface IntrinsicElements extends CustomElements {}
+  }
+  ${cssPropertiesTemplate}
+}
+
+`,
+  ],
+  [
+    "qwik",
+    (cssPropertiesTemplate) => `declare module '@builder.io/qwik' {
+  namespace JSX {
+    interface IntrinsicElements extends CustomElements {}
+  }
+  ${cssPropertiesTemplate}
+}
+
+`,
+  ],
+  [
+    "stencil",
+    (cssPropertiesTemplate) => `declare module '@stencil/core' {
+  namespace JSX {
+    interface IntrinsicElements extends CustomElements {}
+  }
+  ${cssPropertiesTemplate}
+}
+
+`,
+  ],
+  [
+    "hono",
+    (cssPropertiesTemplate) => `declare module 'hono/jsx' {
+  namespace JSX {
+    interface IntrinsicElements extends CustomElements {}
+  }
+  ${cssPropertiesTemplate}
+}
+
+`,
+  ],
+  [
+    "react-native",
+    (cssPropertiesTemplate) => `declare module 'react-native' {
+  namespace JSX {
+    interface IntrinsicElements extends CustomElements {}
+  }
+  ${cssPropertiesTemplate}
+}
+
+`,
+  ],
+  [
+    "solid",
+    (cssPropertiesTemplate) => `declare module "solid-js" {
+  namespace JSX {
+    interface IntrinsicElements extends CustomElementsSolidJs {}
+  }
+  ${cssPropertiesTemplate}
+}
+
+`,
+  ],
+];
+
+/** The names of the frameworks of {@link FRAMEWORK_AUGMENTATIONS}, each once. */
+const KNOWN_FRAMEWORKS = [
+  ...new Set(FRAMEWORK_AUGMENTATIONS.map(([framework]) => framework)),
+];
+
+/**
+ * Warns of each name of `frameworks` that is not a known framework, naming it and listing the
+ * known ones. It warns whether `debug` is set or not, since a typo of a name, of a JSON config or a
+ * JavaScript caller that no type checks, leaves that framework out without a trace otherwise.
+ */
+function warnOfUnknownFrameworks(frameworks: JsxFramework[] | undefined) {
+  for (const framework of frameworks ?? []) {
+    if (!KNOWN_FRAMEWORKS.includes(framework)) {
+      console.warn(
+        `[jsx-types] - Unknown framework "${framework}" in "frameworks", ignored. Known frameworks: ${KNOWN_FRAMEWORKS.join(", ")}.`,
+      );
+    }
+  }
+}
+
+function frameworkAugmentations(
+  frameworks: JsxFramework[] | undefined,
+  cssPropertiesTemplate: string,
+): string {
+  return FRAMEWORK_AUGMENTATIONS.filter(
+    ([framework]) => !frameworks || frameworks.includes(framework),
+  )
+    .map(([, augmentation]) => augmentation(cssPropertiesTemplate))
+    .join("");
 }
 
 type ComponentProp = {
