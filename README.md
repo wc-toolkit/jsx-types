@@ -244,6 +244,26 @@ A declaration is treated as CSS-only when it has no named JavaScript export, has
 }
 ```
 
+### Framework Configuration
+
+#### `frameworks`
+
+- **Type:** `("react" | "preact" | "qwik" | "stencil" | "hono" | "react-native" | "solid")[]`
+- **Default:** every framework
+- **Description:** The frameworks whose JSX the types augment. Each is augmented by a `declare module` of the framework's own module (`react`, `react/jsx-runtime` and `react/jsx-dev-runtime` for `react`, `solid-js` for `solid` …), which a project without that framework cannot resolve unless it sets `skipLibCheck`. Name the frameworks your consumers use to leave the others out. The global `JSX` namespace is augmented either way.
+
+```ts
+{
+  frameworks: ["react"],
+}
+```
+
+The option is opt-in. Without it the generated file still declares all nine modules, as before, so a project that has not installed every one of those frameworks still fails to compile it with TS2664 ("Invalid module name in augmentation") unless it sets `skipLibCheck`. Set `frameworks` to the frameworks your consumers use to avoid that.
+
+`frameworks: []` leaves every framework out: the file then augments only the global `JSX` namespace, which suits a project whose JSX is not one of the frameworks above.
+
+A name that is not one of the frameworks above, as from a typo in a JSON config or a JavaScript caller that no type checks, is left out and logged as a warning that names it and lists the known frameworks.
+
 ### Additional Options
 
 #### `allowUnknownProps`
