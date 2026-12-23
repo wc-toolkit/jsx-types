@@ -51,6 +51,7 @@
     "@changesets/cli": "^2.27.12",
     "@eslint/js": "^9.19.0",
     "@types/node": "^22.15.21",
+    "@wc-toolkit/cem-generator": "1.0.0",
     "@wc-toolkit/cem-utilities": "^1.4.1",
     "comment-parser": "^1.4.1",
     "custom-elements-manifest": "2.1.0",
@@ -65,7 +66,6 @@
     "vitest": "^3.0.4"
   },
   "dependencies": {
-    "@wc-toolkit/cem-generator": "^0.1.1",
     "@prettier/sync": "^0.6.1"
   },
   "keywords": [
@@ -88,5 +88,13 @@
   "publishConfig": {
     "provenance": true,
     "access": "public"
+  },
+  "peerDependencies": {
+    "@wc-toolkit/cem-generator": "^1.0.0"
+  },
+  "peerDependenciesMeta": {
+    "@wc-toolkit/cem-generator": {
+      "optional": true
+    }
   }
 }
